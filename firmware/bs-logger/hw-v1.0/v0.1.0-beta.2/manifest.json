@@ -1,0 +1,17 @@
+{
+  "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
+  "name": "BS Logger (HW v1.0)",
+  "version": "v0.1.0-beta.2",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "bs-logger_v0.1.0-beta.2_hw1.0_usb_factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

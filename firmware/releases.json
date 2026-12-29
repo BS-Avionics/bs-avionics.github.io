@@ -1,4 +1,34 @@
 {
-  "updatedAt": null,
-  "products": []
+  "updatedAt": "2026-12-29T17:08:28Z",
+  "products": [
+    {
+      "id": "bs-logger",
+      "name": "BS Logger",
+      "boards": [
+        {
+          "id": "hw-v1.0",
+          "name": "HW v1.0 (ESP32-S3 SuperMini)",
+          "chipFamily": "ESP32-S3",
+          "releases": [
+            {
+              "tag": "v0.1.0-beta.2",
+              "fwVersion": "v0.1.0",
+              "hwVersion": "v1.0",
+              "gitHash": "d1f21d1",
+              "channel": "beta",
+              "publishedAt": "2026-12-29T17:08:28Z",
+              "notes": "- second release test",
+              "manifest": "firmware/bs-logger/hw-v1.0/v0.1.0-beta.2/manifest.json",
+              "otaBin": "firmware/bs-logger/hw-v1.0/v0.1.0-beta.2/bs-logger_v0.1.0-beta.2_hw1.0_ota.bin",
+              "otaSize": 1221856,
+              "otaSha256": "70170c826c9f302b789ef5fd7e7870637e9ff4dabbaa7a4151753cb42507eb8e",
+              "factoryBin": "firmware/bs-logger/hw-v1.0/v0.1.0-beta.2/bs-logger_v0.1.0-beta.2_hw1.0_usb_factory.bin",
+              "factorySize": 1287392,
+              "factorySha256": "e720a6f91641f91a68bf958d8bbc898c286e8e192f1d38b11538f341c020acbb"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
