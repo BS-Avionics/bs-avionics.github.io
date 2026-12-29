@@ -135,7 +135,7 @@
     if (release && typeof release.prerelease === 'boolean') {
       return release.prerelease ? 'beta' : 'stable';
     }
-    const ver = String((release && release.version) || '').toLowerCase();
+    const ver = String((release && (release.version || release.tag || release.fwVersion)) || '').toLowerCase();
     if (ver.includes('beta') || ver.includes('alpha') || ver.includes('rc')) {
       return 'beta';
     }
@@ -216,11 +216,14 @@
             ? prod.boards.map((board, bIdx) => {
                 const releases = Array.isArray(board.releases)
                   ? board.releases
-                      .filter((r) => r && r.version)
-                      .map((r) => ({
-                        ...r,
-                        channel: normalizeChannel(r)
-                      }))
+                      .map((r) => {
+                        if (!r) return null;
+                        const version = r.version || r.tag || r.fwVersion || '';
+                        if (!version) return null;
+                        const normalized = { ...r, version };
+                        return { ...normalized, channel: normalizeChannel(normalized) };
+                      })
+                      .filter(Boolean)
                       .sort(compareReleasesDesc)
                   : [];
                 return {
