@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f172a">
+  <title>BS-Avionics — BS Logger Web Flasher, OTA Downloads &amp; Docs</title>
+  <meta name="description" content="BS-Avionics BS Logger: 1-Klick USB Web Flasher (ESP32-S3), Handy Web-OTA Firmware-Downloads, Verkabelung und Beta-Tester Guide.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpath d='M16 38 L28 22 L37 33 L48 18' fill='none' stroke='%2338bdf8' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='18' r='4' fill='%2322c55e'/%3E%3Cpath d='M16 46 H48' stroke='%23334155' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect x="1.5" y="1.5" width="33" height="33" rx="8" stroke="currentColor" stroke-width="2" opacity="0.5"/>
+            <path d="M8 22.5 L15 13 L21 19.5 L28 11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="11" r="2.6" fill="#22c55e"/>
+            <path d="M8 26.5 H28" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>BS-Avionics</h1>
+          <p class="subtitle">BS Logger — Web Flasher, OTA Downloads &amp; Docs</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <span id="statusPill" class="status-pill status-pill-muted" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusPillText">Lade Releases…</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-nav" aria-label="Hauptnavigation">
+    <div class="container">
+      <div class="segmented-tabs" role="tablist">
+        <button
+          id="tab-flasher"
+          class="tab-btn is-active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-flasher"
+          data-tab="flasher"
+        >
+          Flasher &amp; OTA
+        </button>
+        <button
+          id="tab-wiring"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-wiring"
+          data-tab="wiring"
+        >
+          Verkabelung
+        </button>
+        <button
+          id="tab-guide"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-guide"
+          data-tab="guide"
+        >
+          Setup &amp; Beta-Guide
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- ==================== TAB 1: FLASHER & OTA ==================== -->
+    <section
+      id="panel-flasher"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-flasher"
+      data-panel="flasher"
+    >
+      <div id="demoBanner" class="banner banner-info" hidden>
+        <div class="banner-body">
+          <strong>Demo-Modus aktiv (<code>?demo=1</code>)</strong>
+          <span>Es werden Beispiel-Releases für die lokale UI-Vorschau angezeigt. Download- &amp; Manifest-Pfade sind Beispieldaten.</span>
+        </div>
+        <a id="exitDemoLink" class="btn btn-ghost btn-sm" href="./">Live-Daten laden</a>
+      </div>
+
+      <div id="errorBanner" class="banner banner-danger" hidden role="alert">
+        <div class="banner-body">
+          <strong>Fehler beim Laden von <code>firmware/releases.json</code></strong>
+          <span id="errorBannerText">Bitte Seite neu laden oder später erneut versuchen.</span>
+        </div>
+        <button id="retryLoadBtn" class="btn btn-ghost btn-sm" type="button">Erneut versuchen</button>
+      </div>
+
+      <!-- Empty state before first release tag -->
+      <div id="emptyState" class="card empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+            <rect x="6" y="10" width="36" height="28" rx="6" stroke="currentColor" stroke-width="2.5"/>
+            <path d="M18 24 H30 M24 18 V30" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>Noch keine Firmware veröffentlicht</h2>
+        <p class="muted">
+          Für <strong>BS-Avionics</strong> wurde noch kein Release-Paket in <code>firmware/releases.json</code> eingetragen.
+          Sobald der erste <code>v*</code>-Tag im Repository <code>BS-Avionics/bs-logger-firmware</code> gepusht wird,
+          erscheinen der USB Web Flasher und die Handy-OTA-Downloads hier automatisch.
+        </p>
+        <div class="empty-actions">
+          <a class="btn btn-primary" href="?demo=1#flasher">Demo-Vorschau ansehen (?demo=1)</a>
+          <a class="btn btn-secondary" href="#wiring" data-jump-tab="wiring">Zur Verkabelung</a>
+        </div>
+      </div>
+
+      <!-- Active Flasher & OTA UI -->
+      <div id="flasherContent" hidden>
+        <!-- Selector & Release Info Card -->
+        <div class="card selector-card">
+          <div class="card-header-row">
+            <div>
+              <h2>Firmware auswählen</h2>
+              <p id="productSummary" class="muted small-text"></p>
+            </div>
+            <div id="singleProductBadge" class="chip chip-accent" hidden></div>
+          </div>
+
+          <div class="controls-grid">
+            <div id="productField" class="field">
+              <label for="productSelect">Produkt</label>
+              <select id="productSelect" class="select-input"></select>
+            </div>
+
+            <div class="field">
+              <label for="boardSelect">Hardware / Board</label>
+              <select id="boardSelect" class="select-input"></select>
+            </div>
+
+            <div class="field field-channel">
+              <span class="field-label" id="channelFilterLabel">Kanal</span>
+              <div class="pill-group" role="group" aria-labelledby="channelFilterLabel" id="channelFilterGroup">
+                <button type="button" class="pill-btn is-active" data-channel="all" aria-pressed="true">Alle</button>
+                <button type="button" class="pill-btn" data-channel="beta" aria-pressed="false">Beta</button>
+                <button type="button" class="pill-btn" data-channel="stable" aria-pressed="false">Stable</button>
+              </div>
+            </div>
+
+            <div class="field field-version">
+              <label for="versionSelect">Version</label>
+              <select id="versionSelect" class="select-input"></select>
+            </div>
+          </div>
+
+          <div id="noChannelMatch" class="inline-notice" hidden>
+            Für den gewählten Kanal gibt es aktuell keine Version für dieses Board.
+            <button id="resetChannelBtn" type="button" class="link-btn">Alle Kanäle anzeigen</button>
+          </div>
+
+          <!-- Selected Release Details -->
+          <div id="releaseDetails" class="release-details" hidden>
+            <div class="release-meta-top">
+              <div class="release-title-group">
+                <span id="releaseVersionTitle" class="release-version-title"></span>
+                <span id="releaseChannelBadge" class="badge"></span>
+              </div>
+              <div class="release-meta-chips">
+                <span id="releaseTargetChip" class="meta-chip"></span>
+                <span id="releaseCommitChip" class="meta-chip mono"></span>
+                <span id="releaseDateChip" class="meta-chip"></span>
+              </div>
+            </div>
+
+            <div id="releaseNotesBox" class="release-notes" hidden>
+              <h3>Release-Hinweise</h3>
+              <div id="releaseNotesBody" class="release-notes-body"></div>
+            </div>
+
+            <div id="checksumRow" class="checksum-row" hidden>
+              <div class="checksum-info">
+                <span class="checksum-label">SHA-256 (OTA <code>.bin</code>)</span>
+                <code id="releaseSha256" class="checksum-value"></code>
+              </div>
+              <button id="copyShaBtn" type="button" class="btn btn-secondary btn-sm">
+                Kopieren
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Action Cards -->
+        <div id="actionCards" class="action-grid" hidden>
+          <!-- Card A: USB Web Flasher -->
+          <article class="card action-card">
+            <div class="action-card-head">
+              <span class="step-tag">Option A · USB</span>
+              <h3>USB Erst-Flash (Browser / PC &amp; Android OTG)</h3>
+              <p class="muted">
+                Direkt im Browser per USB-C flashen — ideal für die Erstinbetriebnahme, ein komplettes Zurücksetzen oder Recovery.
+              </p>
+            </div>
+
+            <div class="usb-flash-area">
+              <esp-web-install-button id="usbFlashBtn">
+                <button slot="activate" type="button" class="btn btn-primary btn-block btn-usb">
+                  Über USB flashen
+                </button>
+                <div slot="unsupported" class="esp-notice esp-notice-warn">
+                  <strong>Browser nicht unterstützt:</strong> Für den USB-Flasher wird
+                  <strong>Chrome</strong> oder <strong>Edge</strong> (Desktop) bzw. <strong>Chrome auf Android</strong> mit
+                  USB-OTG-Kabel benötigt (Web Serial API). Safari und Firefox unterstützen dies derzeit nicht — nutze stattdessen
+                  <strong>Option B (Handy Web-OTA)</strong> oder <code>esptool</code>.
+                </div>
+                <div slot="not-allowed" class="esp-notice esp-notice-danger">
+                  <strong>HTTPS erforderlich:</strong> Web Serial funktioniert nur über eine sichere
+                  <code>https://</code>-Verbindung (oder lokal über <code>localhost</code>).
+                </div>
+              </esp-web-install-button>
+
+              <a id="factoryBinLink" class="secondary-download-link" href="#" download hidden>
+                <span>Merged Factory-Image für <code>esptool</code> herunterladen (<code>*_usb_factory.bin</code>)</span>
+                <span id="factoryBinSize" class="file-size-tag"></span>
+              </a>
+            </div>
+
+            <div class="tip-box">
+              <div class="tip-title">ESP32-S3 SuperMini Bootloader-Tipp</div>
+              <p>
+                Falls das Board nicht automatisch verbindet: <kbd>BOOT</kbd> gedrückt halten, kurz <kbd>RST</kbd> drücken,
+                <kbd>BOOT</kbd> loslassen und danach <strong>Über USB flashen</strong> klicken.
+              </p>
+            </div>
+          </article>
+
+          <!-- Card B: Phone Web-OTA -->
+          <article class="card action-card">
+            <div class="action-card-head">
+              <span class="step-tag step-tag-ok">Option B · WLAN</span>
+              <h3>Handy Web-OTA Update (Im Modell eingebaut)</h3>
+              <p class="muted">
+                Kabelloses Firmware-Update direkt am Flugplatz über das Smartphone — ohne USB-Kabel und ohne Ausbau.
+              </p>
+            </div>
+
+            <div class="ota-download-area">
+              <a id="otaBinLink" class="btn btn-ok btn-block ota-download-btn" href="#" download>
+                <span>OTA-Firmware herunterladen (.bin)</span>
+                <span id="otaBinSize" class="btn-size-badge"></span>
+              </a>
+              <div id="otaBinFilename" class="filename-caption mono"></div>
+            </div>
+
+            <ol class="ota-steps">
+              <li>
+                <code>*_ota.bin</code> oben aufs Handy laden.
+              </li>
+              <li>
+                Mit dem WLAN <strong><code>BS Logger</code></strong> verbinden (im RC-Menü
+                <code>Other Devices → BS Logger → Wi-Fi WebUI</code> aktivieren, oder auf der Werkbank 60 s ohne RC-Signal warten).
+              </li>
+              <li>
+                Im <strong>regulären Browser</strong> (Safari/Chrome, nicht Captive-Portal-Popup)
+                <code>http://192.168.4.1</code> öffnen.
+              </li>
+              <li>
+                Tab <strong>Setup → Web-OTA</strong>, <code>.bin</code> auswählen und
+                <strong>Firmware flashen</strong> drücken <em>(nur disarmed / im Stand)</em>.
+              </li>
+            </ol>
+          </article>
+        </div>
+
+        <!-- Optional Coming-Soon / Multi-Board Notice -->
+        <div id="comingSoonBox" class="card coming-soon-card" hidden>
+          <div class="coming-soon-head">
+            <span class="badge badge-muted">Ausblick</span>
+            <h3 id="comingSoonTitle">Weitere Hardware-Targets &amp; Produkte</h3>
+          </div>
+          <p id="comingSoonText" class="muted"></p>
+        </div>
+
+        <!-- Release Archive -->
+        <details id="archiveDetails" class="card archive-card" open>
+          <summary class="archive-summary">
+            <div>
+              <h3>Release-Archiv</h3>
+              <span id="archiveSubtitle" class="muted small-text">Alle veröffentlichten Versionen für das ausgewählte Board</span>
+            </div>
+            <span id="archiveCountBadge" class="chip"></span>
+          </summary>
+
+          <div class="table-wrap">
+            <table class="data-table archive-table">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Kanal</th>
+                  <th>Datum</th>
+                  <th>Größe (OTA)</th>
+                  <th class="col-actions">Aktionen</th>
+                </tr>
+              </thead>
+              <tbody id="archiveTableBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VERKABELUNG ==================== -->
+    <section
+      id="panel-wiring"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-wiring"
+      data-panel="wiring"
+      hidden
+    >
+      <div class="section-intro">
+        <h2>Verkabelung — BS Logger HW v1.0</h2>
+        <div class="spec-pills">
+          <span class="chip">45 × 20 mm</span>
+          <span class="chip">4-Pin JST-GH 1.25 mm</span>
+          <span class="chip">ESP32-S3 SuperMini</span>
+        </div>
+      </div>
+
+      <!-- Prominent Safety Warning Banner -->
+      <div class="safety-banner" role="alert">
+        <div class="safety-banner-title">
+          <span class="safety-icon" aria-hidden="true">!</span>
+          <strong>Wichtige Sicherheitshinweise vor dem Anschließen</strong>
+        </div>
+        <ul class="safety-list">
+          <li>
+            <strong>ESC-Telemetrie immer OHNE <code>VCC</code> anschließen!</strong> Nur <code>Signal</code> + <code>GND</code>
+            verbinden, den <code>VCC</code>-Pin am Stecker auspinnen und sauber isolieren.
+          </li>
+          <li>
+            Vor jedem Werkbank-Test mit ESC oder CRSF-Konfiguration zwingend <strong>Propeller demontieren</strong>.
+          </li>
+          <li>
+            <strong><code>R2</code> bleibt unbestückt</strong> (gilt für ExpressLRS CRSF <em>und</em> Jeti EX Bus 1-Wire).
+          </li>
+        </ul>
+      </div>
+
+      <!-- Connector & Pinout Table -->
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h3>Steckerbelegung &amp; Ports (HW v1.0)</h3>
+            <p class="muted small-text">Alle Anschlüsse nutzen 4-Pin JST-GH (1,25 mm Rastermaß). Bei horizontalem Scrollen Tabelle wischen.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table pinout-table">
+            <thead>
+              <tr>
+                <th>Port</th>
+                <th>Funktion</th>
+                <th>GPIOs</th>
+                <th>Unterstützte Protokolle &amp; Hinweise</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="port-code">CN2</strong></td>
+                <td>RC-Eingang<br><span class="muted small-text">UART2</span></td>
+                <td><code class="pin-pill">GPIO6 (RX)</code> <code class="pin-pill">GPIO7 (TX)</code></td>
+                <td>
+                  <strong>ExpressLRS CRSF</strong> (420k Full-Duplex) oder <strong>Jeti EX Bus</strong>
+                  (125k 1-Wire Half-Duplex nur an <code>GPIO6</code>, <code>GPIO7</code> bleibt Hi-Z).
+                </td>
+              </tr>
+              <tr>
+                <td><strong class="port-code">CN1</strong></td>
+                <td>Sensor-Port 1<br><span class="muted small-text">UART1</span></td>
+                <td><code class="pin-pill">GPIO4 (RX)</code> <code class="pin-pill">GPIO5 (TX)</code></td>
+                <td>
+                  Standard: <strong>GPS 1</strong> (UBX/NMEA) oder Telemetrie-Gateway (ESC / Sensor).
+                </td>
+              </tr>
+              <tr>
+                <td><strong class="port-code">CN3</strong></td>
+                <td>Sensor-Port 2<br><span class="muted small-text">UART0</span></td>
+                <td><code class="pin-pill">GPIO11 (RX)</code> <code class="pin-pill">GPIO10 (TX)</code></td>
+                <td>
+                  Standard: <strong>GPS 2 (Diversity)</strong> oder ESC-/Sensor-Gateway.
+                </td>
+              </tr>
+              <tr>
+                <td><strong class="port-code">CN4</strong></td>
+                <td>I2C-Bus (3,3 V)<br><span class="muted small-text">I2C0</span></td>
+                <td><code class="pin-pill">GPIO8 (SDA)</code> <code class="pin-pill">GPIO9 (SCL)</code></td>
+                <td>
+                  Erweiterungsport für Barometer, Airspeed- und weitere I2C-Sensoren (3,3 V Logikpegel).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Supported ESC & Sensor Wiring Quick-Cards -->
+      <div class="section-subhead">
+        <h3>Unterstützte Sensoren &amp; ESC-Telemetrie</h3>
+      </div>
+
+      <div class="cards-grid-2">
+        <article class="card wiring-card">
+          <div class="wiring-card-head">
+            <h4>GPS (M10 / u-blox)</h4>
+            <span class="badge badge-accent">Auto-Baud</span>
+          </div>
+          <ul class="bullet-list">
+            <li><strong><code>TX ↔ RX</code> überkreuzt</strong> verbinden (GPS-TX an Port-RX, GPS-RX an Port-TX).</li>
+            <li>Versorgung <strong>5 V oder 3,3 V</strong> je nach GPS-Modul-Spezifikation.</li>
+            <li>Automatische Baudraten-Erkennung; Dual-GPS Diversity über <code>CN1</code> + <code>CN3</code>.</li>
+          </ul>
+        </article>
+
+        <article class="card wiring-card">
+          <div class="wiring-card-head">
+            <h4>Hobbywing V4/V5 · YGE · BLHeli32/AM32</h4>
+            <span class="badge badge-warn">Kein VCC</span>
+          </div>
+          <ul class="bullet-list">
+            <li>Baudraten: <strong>Hobbywing V4/V5</strong> (<code>19200</code>), <strong>YGE</strong> (<code>115200</code>), <strong>BLHeli32/AM32</strong> (<code>115200</code>).</li>
+            <li><strong>1-Wire RX-only</strong> an <code>CN1</code> oder <code>CN3</code>: Telemetrie-Signal an <code>RX</code> + <code>GND</code>.</li>
+            <li><strong class="text-danger">Kein VCC</strong> vom ESC anschließen!</li>
+          </ul>
+        </article>
+
+        <article class="card wiring-card">
+          <div class="wiring-card-head">
+            <h4>SM-Modellbau UniSens-E (S.Port)</h4>
+            <span class="badge badge-warn">Kein VCC</span>
+          </div>
+          <ul class="bullet-list">
+            <li>Protokoll: <strong>FrSky S.Port (<code>57600</code> Baud)</strong>.</li>
+            <li><strong>1-Wire direkt</strong> an <code>CN1</code> oder <code>CN3</code> (<code>RX</code> + <code>GND</code>).</li>
+            <li>Hardware-Inversion im ESP32-S3 aktiv — <strong>kein Inverter-Kabel nötig, kein VCC</strong>.</li>
+          </ul>
+        </article>
+
+        <article class="card wiring-card">
+          <div class="wiring-card-head">
+            <h4>RadioMaster ERS &amp; ESCape32</h4>
+            <span class="badge badge-warn">Kein VCC</span>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>420000 Baud Full-Duplex:</strong> <code>TX → ESC Signal Input</code>, <code>RX ← ESC Telemetry Output</code>, <code>GND ↔ Signal GND</code> (<strong class="text-danger">kein VCC</strong>).</li>
+            <li><strong>Einmal-Setup für ESCape32 (rev 17+):</strong></li>
+          </ul>
+          <div class="code-block-wrap">
+            <pre class="code-block" id="escape32Cli">set input_mode 5
+set telem_mode 4
+set telem_phid 1
+save</pre>
+            <button type="button" class="btn btn-secondary btn-sm copy-inline-btn" data-copy-target="escape32Cli">
+              Kopieren
+            </button>
+          </div>
+          <p class="muted small-text" style="margin-top: 8px;">Anschließend ESC neu starten.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SETUP & BETA-GUIDE ==================== -->
+    <section
+      id="panel-guide"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-guide"
+      data-panel="guide"
+      hidden
+    >
+      <div class="section-intro">
+        <h2>Setup &amp; Beta-Tester Guide</h2>
+        <div class="spec-pills">
+          <span class="chip">EdgeTX &amp; ELRS</span>
+          <span class="chip">Jeti EX Bus</span>
+          <span class="chip">WebUI 192.168.4.1</span>
+        </div>
+      </div>
+
+      <div class="cards-grid-2">
+        <!-- 1. ELRS / EdgeTX -->
+        <article class="card">
+          <h3>ExpressLRS / EdgeTX Empfehlungen</h3>
+          <ul class="bullet-list">
+            <li>
+              <strong>Packet Rate:</strong> <code>100 Hz Full</code> (oder <code>333 Hz Full</code>).
+            </li>
+            <li>
+              <strong>Telemetry Ratio:</strong> <code>Std</code> — niemals <code>Off</code> oder <code>Race</code> wählen.
+              Für besonders schnelles Laden des Konfigurationsmenüs kurzzeitig <code>1:4</code> nutzen.
+            </li>
+            <li>
+              <strong>Menü-Pfad am Sender:</strong>
+              <div class="breadcrumb-code">Tools → ExpressLRS (elrs.lua) → Other Devices → BS Logger</div>
+            </li>
+          </ul>
+        </article>
+
+        <!-- 2. RGB Status LED -->
+        <article class="card">
+          <h3>RGB Status-LED Legende <span class="muted small-text mono">(Onboard GPIO48)</span></h3>
+          <ul class="led-list">
+            <li class="led-item">
+              <span class="led-dot led-red led-blink" aria-hidden="true"></span>
+              <div>
+                <strong>Rot blinkend</strong>
+                <span class="muted">Fluglog-Aufnahme aktiv (Armed)</span>
+              </div>
+            </li>
+            <li class="led-item">
+              <span class="led-dot led-blue" aria-hidden="true"></span>
+              <div>
+                <strong>Blau (dauerhaft)</strong>
+                <span class="muted">Wi-Fi WebUI aktiv (<code>192.168.4.1</code>)</span>
+              </div>
+            </li>
+            <li class="led-item">
+              <span class="led-dot led-cyan" aria-hidden="true"></span>
+              <div>
+                <strong>Cyan (dauerhaft)</strong>
+                <span class="muted">Dual-GPS Diversity Fix aktiv</span>
+              </div>
+            </li>
+            <li class="led-item">
+              <span class="led-dot led-green" aria-hidden="true"></span>
+              <div>
+                <strong>Grün (dauerhaft)</strong>
+                <span class="muted">Single-GPS 3D-Fix bereit</span>
+              </div>
+            </li>
+            <li class="led-item">
+              <span class="led-dot led-orange led-blink" aria-hidden="true"></span>
+              <div>
+                <strong>Orange blinkend</strong>
+                <span class="muted">Wartet auf GPS-Fix</span>
+              </div>
+            </li>
+          </ul>
+        </article>
+
+        <!-- 3. Safety Guardrails -->
+        <article class="card">
+          <h3>Sicherheits-Guardrails im Überblick</h3>
+          <ul class="bullet-list">
+            <li>
+              <strong>Wi-Fi standardmäßig AUS:</strong> Nach jedem Boot startet WLAN ausgeschaltet. Der
+              <strong>60 s Werkbank-Fallback</strong> deaktiviert sich dauerhaft, sobald ein gültiges RC-Signal erkannt wurde.
+            </li>
+            <li>
+              <strong>Arm-Sperre:</strong> Sobald der Arm-Schalter aktiv ist, wird Wi-Fi sofort beendet und sowohl
+              <strong>Web-OTA</strong> als auch <strong>Backup-Restore</strong> sind gesperrt.
+            </li>
+            <li>
+              <strong>Failsafe-Überwachung:</strong> <strong>3 s Hardware-Watchdog</strong> sowie
+              <strong>3 s Stale-Telemetry Stop-TX</strong> verhindern veraltete Telemetriewerte am Sender.
+            </li>
+          </ul>
+        </article>
+
+        <!-- 4. Beta-Tester Bug-Report Checklist -->
+        <article class="card">
+          <h3>Beta-Tester Bug-Report Checkliste</h3>
+          <p class="muted small-text" style="margin-bottom: 12px;">
+            Bitte bei Problemen oder Auffälligkeiten folgende 3 Punkte direkt mitschicken:
+          </p>
+          <ol class="checklist">
+            <li>
+              <strong>Screenshot vom WebUI-Versions-Badge</strong> (z. B. <code>v0.1.0 · &lt;hash&gt;</code>).
+            </li>
+            <li>
+              <strong><code>/api/backup</code> JSON-Export</strong> (über WebUI herunterladen).
+            </li>
+            <li>
+              <strong>Eingesetztes Setup:</strong> RC-System (ELRS-Version / Jeti), Empfänger- und ESC-Modell.
+            </li>
+          </ol>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <strong>BS-Avionics</strong> · Statischer Web Flasher &amp; OTA Hub
+        <span id="footerUpdatedAt" class="muted"></span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/BS-Avionics" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a id="footerDemoToggle" href="?demo=1">Demo-Modus</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
